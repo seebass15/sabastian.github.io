@@ -1,0 +1,2218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workout Log — Project Athlete</title>
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --menu-bg: #11162a;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-hover: rgba(255, 255, 255, 0.09);
+      --metric: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #eaf0ff;
+      --muted: rgba(234, 240, 255, 0.72);
+      --accent: #7c5cff;
+      --accent-soft: rgba(124, 92, 255, 0.2);
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .menu-btn {
+      font-size: 1.35rem;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      cursor: pointer;
+      padding: 6px 11px;
+      line-height: 1;
+    }
+
+    .menu-btn:hover {
+      background: var(--card-hover);
+    }
+
+    .brand-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover {
+      background: var(--card-hover);
+    }
+
+    .pill-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Cards & Layout */
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (min-width: 600px) {
+      .progress-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .metric {
+      background: var(--metric);
+      padding: 11px 12px;
+      border-radius: 12px;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .metric-sub {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Quick Weight Logger */
+    .weight-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      align-items: center;
+    }
+
+    .weight-bar input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.75);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .weight-bar button {
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.05rem;
+      font-weight: 600;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      margin-bottom: 16px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(124, 92, 255, 0.28);
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    /* Slide-out Menu */
+    .menu {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 265px;
+      height: 100%;
+      background: var(--menu-bg);
+      padding: 18px 16px;
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+      z-index: 1000;
+      overflow-y: auto;
+      border-right: 1px solid var(--border);
+    }
+
+    .menu.open {
+      transform: translateX(0);
+    }
+
+    .menu h3 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+    }
+
+    .menu-section-title {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+
+    .menu button {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 7px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .menu button:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .menu button.active-day {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.52);
+      display: none;
+      z-index: 999;
+    }
+
+    .overlay.show {
+      display: block;
+    }
+
+    /* Progress Ring */
+    .ring {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex: 0 0 112px;
+    }
+
+    .ring-svg {
+      width: 112px;
+      height: 112px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.1);
+      stroke-width: 11;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 11;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 600ms ease;
+      filter: drop-shadow(0 8px 18px rgba(124, 92, 255, 0.28));
+    }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .ring-pct {
+      font-weight: 800;
+      font-size: 1.2rem;
+      line-height: 1.1;
+    }
+
+    .ring-week {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Goal Bars */
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .filter-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .goal-item {
+      margin-bottom: 12px;
+    }
+
+    .goal-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .goal-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.86rem;
+      margin-bottom: 4px;
+    }
+
+    .goal-target {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      transition: width 350ms ease;
+    }
+
+    /* Chart Box */
+    .chart-box {
+      background: rgba(11, 16, 32, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    .chart-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .chart-controls select {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+    }
+
+    /* Workout Day View */
+    .day-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .day-banner h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+
+    .exercise {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+
+    .exercise-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .rec-badge {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.76rem;
+      color: #c4b5fd;
+      background: rgba(124, 92, 255, 0.16);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .status {
+      font-weight: 700;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .exercise-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .warmup {
+      opacity: 0.78;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    .set-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    input, textarea, select {
+      font-family: inherit;
+    }
+
+    .exercise-body input {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(11, 16, 32, 0.7);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    .exercise-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .swap-btn {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .swap-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .saveExercise {
+      flex: 1;
+      padding: 11px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Optional Daily Modules */
+    .optional-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 14px 0;
+    }
+
+    .opt-chip {
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px dashed rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .opt-chip.active {
+      border-style: solid;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Routine Builder & Swap Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1200;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 660px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--menu-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .builder-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    @media (max-width: 520px) {
+      .builder-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .field-group input, .field-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 16, 32, 0.75);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+
+    .builder-ex-row {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .swap-option {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .swap-option:hover {
+      background: rgba(124, 92, 255, 0.18);
+      border-color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a2240;
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1500;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Slide-out Menu -->
+  <div id="menu" class="menu" aria-label="Navigation menu">
+    <h3>Workout Log</h3>
+    <button id="navDashboard" onclick="showDashboard()">Dashboard &amp; Goals</button>
+
+    <div class="menu-section-title">Start Workout</div>
+    <div id="menuDays"></div>
+
+    <div class="menu-section-title">Routine &amp; Sync</div>
+    <button onclick="openRoutineModal(); toggleMenu(false);">Switch / Edit Plan</button>
+    <button onclick="syncFromSheet(); toggleMenu(false);">Sync Sheet Data</button>
+  </div>
+
+  <div id="overlay" class="overlay" onclick="toggleMenu(false)"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <div class="header">
+      <div class="header-left">
+        <button class="menu-btn" aria-label="Open menu" onclick="toggleMenu()">☰</button>
+        <div>
+          <b id="headerTitle">Workout Log</b>
+          <div class="brand-sub" id="headerPlanName">Project Athlete • 12 Wks</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="pill-btn" id="btnHomeTab" onclick="showDashboard()">Home</button>
+        <button class="pill-btn" id="btnPlanTab" onclick="openRoutineModal()">Switch Plan</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <main id="dashboardView">
+      <!-- Overall & Weight Progress Card -->
+      <div class="card">
+        <div class="card-head">
+          <b>Overall Progress</b>
+          <span class="meta" id="syncStatusText">Local + Sheet ready</span>
+        </div>
+
+        <div class="progress-grid">
+          <div class="metric">
+            <div class="metric-label">Current Weight</div>
+            <div class="metric-val" id="metricWeight">—</div>
+            <div class="metric-sub" id="metricWeightDelta">Start: —</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">To Goal Weight</div>
+            <div class="metric-val" id="metricToGoal">—</div>
+            <div class="metric-sub" id="metricRate">Rate: —</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Workouts Logged</div>
+            <div class="metric-val" id="metricWorkouts">0</div>
+            <div class="metric-sub" id="metricWeekSessions">This wk: 0</div>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Strength Index</div>
+            <div class="metric-val" id="metricStrengthIdx">—</div>
+            <div class="metric-sub" id="metricBestLift">Top e1RM: —</div>
+          </div>
+        </div>
+
+        <form class="weight-bar" onsubmit="handleWeightSubmit(event)">
+          <input
+            id="weightInput"
+            type="number"
+            step="0.1"
+            min="70"
+            max="500"
+            placeholder="Log current weight (lb)..."
+          />
+          <button type="submit">Update</button>
+        </form>
+      </div>
+
+      <!-- Primary Today Action -->
+      <button class="primary-btn" onclick="startToday()">Start Today’s Workout</button>
+
+      <!-- Program Timeline Ring -->
+      <div class="card" id="programCard">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px;">
+          <div>
+            <b style="display:block; font-size:1.05rem;">Program Progress</b>
+            <div id="programSub" style="opacity:.78; margin-top:4px; font-size:.92rem;">
+              Week — of 12
+            </div>
+            <div id="programDates" style="opacity:.65; margin-top:4px; font-size:.82rem;"></div>
+            <div id="programSummaryNote" style="opacity:.72; margin-top:6px; font-size:.8rem;"></div>
+          </div>
+
+          <div class="ring" aria-label="Program progress ring">
+            <svg class="ring-svg" viewBox="0 0 112 112" role="img">
+              <circle class="ring-track" cx="56" cy="56" r="44"></circle>
+              <circle class="ring-progress" cx="56" cy="56" r="44"></circle>
+            </svg>
+            <div class="ring-center">
+              <div id="programPct" class="ring-pct">0%</div>
+              <div id="programWeek" class="ring-week">Wk 1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 12-Week Goals Tied to Summary -->
+      <div class="card">
+        <div class="card-head">
+          <b>12-Week Program Goals</b>
+          <span class="meta">Project Athlete Targets</span>
+        </div>
+
+        <div class="filter-row" id="goalFilterRow">
+          <button class="filter-chip active" data-cat="all" onclick="setGoalFilter('all')">All Goals</button>
+          <button class="filter-chip" data-cat="strength" onclick="setGoalFilter('strength')">Strength</button>
+          <button class="filter-chip" data-cat="calisthenics" onclick="setGoalFilter('calisthenics')">Calisthenics</button>
+          <button class="filter-chip" data-cat="endurance" onclick="setGoalFilter('endurance')">Running &amp; Knee</button>
+        </div>
+
+        <div id="goalsList"></div>
+      </div>
+
+      <!-- Strength Trajectory Chart -->
+      <div class="card">
+        <div class="card-head">
+          <b>Strength &amp; Volume Trajectory</b>
+          <span class="meta" id="chartCaption">Best e1RM by session</span>
+        </div>
+
+        <div class="chart-controls">
+          <select id="chartMode" onchange="renderStrengthChart()">
+            <option value="e1rm">Lift e1RM Progression</option>
+            <option value="volume">Weekly Working Volume (lb)</option>
+          </select>
+
+          <select id="chartExercise" onchange="renderStrengthChart()"></select>
+        </div>
+
+        <div class="chart-box">
+          <svg id="strengthSvg" viewBox="0 0 640 210" width="100%" height="210" role="img" aria-label="Strength trajectory chart"></svg>
+        </div>
+      </div>
+    </main>
+
+    <!-- DAILY WORKOUT VIEW -->
+    <section id="workoutView" class="hidden">
+      <div class="day-banner">
+        <div>
+          <h1 id="workoutDayTitle">Monday</h1>
+          <div class="meta" id="workoutFocusSub">Chest A — Strength Emphasis</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="pill-btn" onclick="showDashboard()">← Home</button>
+          <button class="pill-btn" onclick="openRoutineModal()">Edit Day</button>
+        </div>
+      </div>
+
+      <div id="exerciseList"></div>
+
+      <!-- Optional Daily Modules (Calisthenics, Knee PT Rehab, Running/Cardio) -->
+      <div class="card">
+        <b style="display:block; font-size:0.95rem;">Optional Daily Modules</b>
+        <div class="meta">Toggle extra calisthenics, knee PT rehab, or cardio blocks for today</div>
+        <div class="optional-bar" id="optionalModuleChips"></div>
+        <div id="optionalExerciseList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Exercise Swap Modal -->
+  <div id="swapModal" class="modal-backdrop" onclick="if(event.target===this) closeSwapModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <div>
+          <b style="font-size:1.05rem;">Swap Exercise</b>
+          <div class="meta" id="swapCurrentLabel">Replacing: —</div>
+        </div>
+        <button class="pill-btn" onclick="closeSwapModal()">✕</button>
+      </div>
+
+      <div id="swapOptionsList"></div>
+
+      <div class="field-group" style="margin-top:10px;">
+        <label for="customSwapName">Or enter a custom exercise</label>
+        <div style="display:flex; gap:8px;">
+          <input id="customSwapName" placeholder="e.g., Close-Grip Bench Press" />
+          <input id="customSwapWt" type="number" step="2.5" placeholder="Rec wt" style="max-width:105px;" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="pill-btn" style="flex:1;" onclick="closeSwapModal()">Cancel</button>
+        <button class="saveExercise" onclick="applyCustomSwap()">Use Custom Exercise</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Visual Routine & Plan Switcher Modal -->
+  <div id="routineModal" class="modal-backdrop" onclick="if(event.target===this) closeRoutineModal()">
+    <div class="modal-card">
+      <div class="card-head">
+        <div>
+          <b style="font-size:1.05rem;">Switch or Edit Routine</b>
+          <div class="meta">Choose a plan template or customize days &amp; exercises visually</div>
+        </div>
+        <button class="pill-btn" onclick="closeRoutineModal()">✕</button>
+      </div>
+
+      <div class="field-group">
+        <label for="templateSelect">Starter Routine Template</label>
+        <div style="display:flex; gap:8px;">
+          <select id="templateSelect">
+            <option value="project_athlete">Project Athlete — 12-Week Plan (Mon–Sun)</option>
+            <option value="upper_lower">Upper / Lower — 4-Day Strength</option>
+            <option value="ppl">Push / Pull / Legs — 6-Day Routine</option>
+            <option value="blank">Blank Custom Plan</option>
+          </select>
+          <button class="pill-btn" onclick="loadSelectedTemplate()">Load Template</button>
+        </div>
+      </div>
+
+      <div class="builder-grid">
+        <div class="field-group">
+          <label for="cfgPlanName">Plan Name</label>
+          <input id="cfgPlanName" />
+        </div>
+        <div class="field-group">
+          <label for="cfgWeeks">Duration (Weeks)</label>
+          <input id="cfgWeeks" type="number" min="1" max="52" />
+        </div>
+        <div class="field-group">
+          <label for="cfgStartDate">Start Date (YYYY-MM-DD)</label>
+          <input id="cfgStartDate" type="date" />
+        </div>
+        <div class="field-group">
+          <label for="cfgStartWt">Starting Weight (lb)</label>
+          <input id="cfgStartWt" type="number" step="0.1" />
+        </div>
+        <div class="field-group">
+          <label for="cfgGoalWt">Goal Weight (lb)</label>
+          <input id="cfgGoalWt" type="number" step="0.1" />
+        </div>
+        <div class="field-group">
+          <label for="cfgApiUrl">Google Apps Script URL</label>
+          <input id="cfgApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+      </div>
+
+      <div class="menu-section-title">Edit Day Schedule</div>
+      <div class="filter-row" id="builderDayTabs"></div>
+
+      <div class="field-group">
+        <label for="builderDayFocus">Day Focus</label>
+        <input id="builderDayFocus" oninput="updateBuilderDayFocus(this.value)" />
+      </div>
+
+      <div id="builderExercisesContainer" style="margin-top:10px;"></div>
+
+      <button class="pill-btn" style="width:100%; margin-top:6px;" onclick="addBuilderExercise()">+ Add Exercise to Day</button>
+
+      <div style="display:flex; gap:8px; margin-top:16px;">
+        <button class="pill-btn" style="flex:1;" onclick="closeRoutineModal()">Cancel</button>
+        <button class="saveExercise" onclick="saveRoutineConfig()">Save Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbx4Jh4owm7AQqxiR-APZdgDnFWe24t7MES9HBSGU__K2wXvfpAGV-j37ivSn53kQMY_/exec";
+    const STORAGE_KEY = "workout_tracker_state_v2";
+    const DAYS_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+    // Suggested swaps & recommended weights aligned with Project Athlete + New Workout.xlsx
+    const EXERCISE_SWAPS = {
+      "Bench Press": [
+        { name: "Paused Bench Press", sets: 4, repMin: 5, repMax: 7, recWt: 135 },
+        { name: "Incline Dumbbell Press", sets: 3, repMin: 8, repMax: 12, recWt: 50 },
+        { name: "Dips", sets: 3, repMin: 8, repMax: 12, recWt: 0 }
+      ],
+      "Paused Bench Press": [
+        { name: "Bench Press", sets: 4, repMin: 6, repMax: 8, recWt: 145 },
+        { name: "Seated Dip Press", sets: 3, repMin: 8, repMax: 12, recWt: 90 }
+      ],
+      "Incline Dumbbell Press": [
+        { name: "Barbell Incline Press", sets: 3, repMin: 6, repMax: 10, recWt: 115 },
+        { name: "Cable Fly / DB Fly", sets: 3, repMin: 12, repMax: 15, recWt: 25 }
+      ],
+      "Seated Dip Press": [
+        { name: "Dips", sets: 3, repMin: 8, repMax: 12, recWt: 0 },
+        { name: "Rope Pushdown", sets: 3, repMin: 12, repMax: 15, recWt: 45 }
+      ],
+      "Dumbbell Lateral Raise": [
+        { name: "Lateral Raise Drop Set", sets: 3, repMin: 12, repMax: 15, recWt: 20 },
+        { name: "Face Pull", sets: 3, repMin: 12, repMax: 15, recWt: 35 }
+      ],
+      "Push-up Drop Set": [
+        { name: "Slow Push-ups", sets: 3, repMin: 10, repMax: 20, recWt: 0 },
+        { name: "Dips", sets: 3, repMin: 8, repMax: 12, recWt: 0 }
+      ],
+      "Pull-ups": [
+        { name: "Lat Pulldown / Pull-up", sets: 4, repMin: 8, repMax: 12, recWt: 85 },
+        { name: "Barbell Row", sets: 4, repMin: 8, repMax: 10, recWt: 115 }
+      ],
+      "Barbell Row": [
+        { name: "Lat Pulldown / Pull-up", sets: 3, repMin: 8, repMax: 12, recWt: 85 },
+        { name: "Rear Delt Fly", sets: 3, repMin: 12, repMax: 15, recWt: 20 }
+      ],
+      "Goblet Squat": [
+        { name: "Step-ups", sets: 3, repMin: 10, repMax: 12, recWt: 25 },
+        { name: "Romanian Deadlift", sets: 3, repMin: 8, repMax: 12, recWt: 115 }
+      ],
+      "Romanian Deadlift": [
+        { name: "Deadlift / Romanian Deadlift", sets: 3, repMin: 6, repMax: 10, recWt: 135 },
+        { name: "Step-ups", sets: 3, repMin: 10, repMax: 12, recWt: 25 }
+      ]
+    };
+
+    const OPTIONAL_MODULES = {
+      calisthenics: {
+        label: "+ Calisthenics & Core",
+        items: [
+          { name: "Strict Push-ups", sets: 3, repMin: 10, repMax: 30, recWt: 0, category: "calisthenics", warmup: false },
+          { name: "Hanging Leg Raise", sets: 3, repMin: 8, repMax: 12, recWt: 0, category: "calisthenics", warmup: false },
+          { name: "L-Sit Hold (sec)", sets: 3, repMin: 5, repMax: 15, recWt: 0, category: "calisthenics", warmup: false },
+          { name: "Wall Handstand Hold (sec)", sets: 3, repMin: 10, repMax: 45, recWt: 0, category: "calisthenics", warmup: false }
+        ]
+      },
+      knee_rehab: {
+        label: "+ Knee PT Rehab",
+        items: [
+          { name: "Knee PT Rehab Protocol", sets: 3, repMin: 10, repMax: 15, recWt: 0, category: "endurance", warmup: false },
+          { name: "Step-ups", sets: 3, repMin: 10, repMax: 12, recWt: 20, category: "endurance", warmup: false }
+        ]
+      },
+      cardio: {
+        label: "+ Running / Cardio",
+        items: [
+          { name: "Incline walk / bike / row", sets: 1, repMin: 20, repMax: 45, recWt: 0, category: "endurance", warmup: false },
+          { name: "5K / Tempo / Long Run (km)", sets: 1, repMin: 3, repMax: 10, recWt: 0, category: "endurance", warmup: false }
+        ]
+      }
+    };
+
+    function getTemplates() {
+      return {
+        project_athlete: {
+          name: "Project Athlete — 12-Week Plan",
+          weeks: 12,
+          startDate: "2026-04-06",
+          startWeight: 210,
+          goalWeight: 199,
+          apiUrl: DEFAULT_API_URL,
+          days: {
+            Monday: {
+              focus: "Chest A — Strength Emphasis",
+              exercises: [
+                { name: "Bench Press", sets: 4, repMin: 5, repMax: 8, recWt: 145, category: "strength", warmup: true },
+                { name: "Paused Bench Press", sets: 3, repMin: 6, repMax: 8, recWt: 125, category: "strength", warmup: true },
+                { name: "Incline Dumbbell Press", sets: 3, repMin: 8, repMax: 12, recWt: 50, category: "strength", warmup: true },
+                { name: "Seated Dip Press", sets: 3, repMin: 8, repMax: 12, recWt: 90, category: "strength", warmup: false },
+                { name: "Push-up Drop Set", sets: 3, repMin: 10, repMax: 30, recWt: 0, category: "calisthenics", warmup: false }
+              ]
+            },
+            Tuesday: {
+              focus: "Running Intervals + Knee PT Rehab",
+              exercises: [
+                { name: "Knee PT Rehab Protocol", sets: 3, repMin: 10, repMax: 15, recWt: 0, category: "endurance", warmup: false },
+                { name: "Running Intervals (km)", sets: 4, repMin: 1, repMax: 2, recWt: 0, category: "endurance", warmup: true }
+              ]
+            },
+            Wednesday: {
+              focus: "Back / Pull-ups + Core",
+              exercises: [
+                { name: "Pull-ups", sets: 4, repMin: 3, repMax: 10, recWt: 50, category: "calisthenics", warmup: true },
+                { name: "Barbell Row", sets: 4, repMin: 8, repMax: 10, recWt: 115, category: "strength", warmup: true },
+                { name: "Lat Pulldown / Pull-up", sets: 3, repMin: 8, repMax: 12, recWt: 85, category: "strength", warmup: false },
+                { name: "Face Pull", sets: 3, repMin: 12, repMax: 15, recWt: 35, category: "strength", warmup: false },
+                { name: "Hanging Leg Raise", sets: 3, repMin: 8, repMax: 12, recWt: 0, category: "calisthenics", warmup: false }
+              ]
+            },
+            Thursday: {
+              focus: "Cross-Training + Calisthenics Skills",
+              exercises: [
+                { name: "Incline walk / bike / row", sets: 1, repMin: 25, repMax: 45, recWt: 0, category: "endurance", warmup: false },
+                { name: "L-Sit Hold (sec)", sets: 3, repMin: 5, repMax: 15, recWt: 0, category: "calisthenics", warmup: false },
+                { name: "Wall Handstand Hold (sec)", sets: 3, repMin: 10, repMax: 45, recWt: 0, category: "calisthenics", warmup: false }
+              ]
+            },
+            Friday: {
+              focus: "Chest B — Hypertrophy Emphasis",
+              exercises: [
+                { name: "Bench Press", sets: 4, repMin: 8, repMax: 10, recWt: 135, category: "strength", warmup: true },
+                { name: "Incline Dumbbell Press", sets: 3, repMin: 8, repMax: 12, recWt: 50, category: "strength", warmup: false },
+                { name: "Cable Fly / DB Fly", sets: 3, repMin: 12, repMax: 15, recWt: 25, category: "strength", warmup: false },
+                { name: "Seated Dip Press", sets: 3, repMin: 10, repMax: 12, recWt: 90, category: "strength", warmup: false },
+                { name: "Dumbbell Lateral Raise", sets: 3, repMin: 12, repMax: 15, recWt: 20, category: "strength", warmup: false }
+              ]
+            },
+            Saturday: {
+              focus: "Tempo Run / Calisthenics",
+              exercises: [
+                { name: "5K / Tempo / Long Run (km)", sets: 1, repMin: 3, repMax: 6, recWt: 0, category: "endurance", warmup: false },
+                { name: "Strict Push-ups", sets: 3, repMin: 15, repMax: 30, recWt: 0, category: "calisthenics", warmup: false },
+                { name: "Hanging Leg Raise", sets: 3, repMin: 8, repMax: 12, recWt: 0, category: "calisthenics", warmup: false }
+              ]
+            },
+            Sunday: {
+              focus: "Long Easy Run + Mobility",
+              exercises: [
+                { name: "5K / Tempo / Long Run (km)", sets: 1, repMin: 5, repMax: 10, recWt: 0, category: "endurance", warmup: false },
+                { name: "Knee PT Rehab Protocol", sets: 2, repMin: 10, repMax: 15, recWt: 0, category: "endurance", warmup: false }
+              ]
+            }
+          }
+        },
+        upper_lower: {
+          name: "Upper / Lower — 4-Day Split",
+          weeks: 8,
+          startDate: todayISO(),
+          startWeight: 205,
+          goalWeight: 195,
+          apiUrl: DEFAULT_API_URL,
+          days: {
+            Monday: {
+              focus: "Upper A",
+              exercises: [
+                { name: "Bench Press", sets: 4, repMin: 6, repMax: 8, recWt: 145, category: "strength", warmup: true },
+                { name: "Barbell Row", sets: 4, repMin: 8, repMax: 10, recWt: 115, category: "strength", warmup: true },
+                { name: "Dumbbell Lateral Raise", sets: 3, repMin: 12, repMax: 15, recWt: 20, category: "strength", warmup: false }
+              ]
+            },
+            Tuesday: {
+              focus: "Lower A + Knee PT",
+              exercises: [
+                { name: "Goblet Squat", sets: 3, repMin: 8, repMax: 12, recWt: 50, category: "strength", warmup: true },
+                { name: "Romanian Deadlift", sets: 3, repMin: 8, repMax: 12, recWt: 115, category: "strength", warmup: false },
+                { name: "Knee PT Rehab Protocol", sets: 3, repMin: 10, repMax: 15, recWt: 0, category: "endurance", warmup: false }
+              ]
+            },
+            Wednesday: { focus: "Rest / Active Recovery", exercises: [] },
+            Thursday: {
+              focus: "Upper B",
+              exercises: [
+                { name: "Incline Dumbbell Press", sets: 4, repMin: 8, repMax: 12, recWt: 50, category: "strength", warmup: true },
+                { name: "Pull-ups", sets: 4, repMin: 5, repMax: 10, recWt: 50, category: "calisthenics", warmup: false }
+              ]
+            },
+            Friday: {
+              focus: "Lower B + Cardio",
+              exercises: [
+                { name: "Romanian Deadlift", sets: 3, repMin: 8, repMax: 12, recWt: 125, category: "strength", warmup: true },
+                { name: "5K / Tempo / Long Run (km)", sets: 1, repMin: 3, repMax: 5, recWt: 0, category: "endurance", warmup: false }
+              ]
+            },
+            Saturday: { focus: "Optional Cardio / Skills", exercises: [] },
+            Sunday: { focus: "Rest", exercises: [] }
+          }
+        },
+        ppl: {
+          name: "Push / Pull / Legs",
+          weeks: 10,
+          startDate: todayISO(),
+          startWeight: 205,
+          goalWeight: 195,
+          apiUrl: DEFAULT_API_URL,
+          days: {
+            Monday: {
+              focus: "Push",
+              exercises: [
+                { name: "Bench Press", sets: 4, repMin: 6, repMax: 10, recWt: 145, category: "strength", warmup: true },
+                { name: "Incline Dumbbell Press", sets: 3, repMin: 8, repMax: 12, recWt: 50, category: "strength", warmup: false },
+                { name: "Dumbbell Lateral Raise", sets: 3, repMin: 12, repMax: 15, recWt: 20, category: "strength", warmup: false }
+              ]
+            },
+            Tuesday: {
+              focus: "Pull",
+              exercises: [
+                { name: "Pull-ups", sets: 4, repMin: 5, repMax: 10, recWt: 50, category: "calisthenics", warmup: true },
+                { name: "Barbell Row", sets: 4, repMin: 8, repMax: 12, recWt: 115, category: "strength", warmup: false }
+              ]
+            },
+            Wednesday: {
+              focus: "Legs",
+              exercises: [
+                { name: "Goblet Squat", sets: 3, repMin: 8, repMax: 12, recWt: 50, category: "strength", warmup: true },
+                { name: "Romanian Deadlift", sets: 3, repMin: 8, repMax: 12, recWt: 115, category: "strength", warmup: false }
+              ]
+            },
+            Thursday: { focus: "Rest / Cardio", exercises: [] },
+            Friday: { focus: "Upper Mix", exercises: [] },
+            Saturday: { focus: "Cardio / Core", exercises: [] },
+            Sunday: { focus: "Rest", exercises: [] }
+          }
+        },
+        blank: {
+          name: "Custom Routine",
+          weeks: 12,
+          startDate: todayISO(),
+          startWeight: 200,
+          goalWeight: 190,
+          apiUrl: DEFAULT_API_URL,
+          days: {
+            Monday: { focus: "Day 1", exercises: [] },
+            Tuesday: { focus: "Day 2", exercises: [] },
+            Wednesday: { focus: "Day 3", exercises: [] },
+            Thursday: { focus: "Day 4", exercises: [] },
+            Friday: { focus: "Day 5", exercises: [] },
+            Saturday: { focus: "Day 6", exercises: [] },
+            Sunday: { focus: "Day 7", exercises: [] }
+          }
+        }
+      };
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function parseISODateLocal(iso) {
+      const [y, m, d] = (iso || todayISO()).split("-").map(Number);
+      return new Date(y, (m || 1) - 1, d || 1);
+    }
+
+    function clamp(n, min, max) {
+      return Math.max(min, Math.min(max, n));
+    }
+
+    function formatDate(d) {
+      return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function loadState() {
+      const tpl = getTemplates().project_athlete;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState(tpl);
+        const parsed = JSON.parse(raw);
+        return {
+          plan: { ...tpl, ...(parsed.plan || {}), days: { ...tpl.days, ...((parsed.plan && parsed.plan.days) || {}) } },
+          weightLogs: Array.isArray(parsed.weightLogs) ? parsed.weightLogs : [{ date: tpl.startDate, weight: tpl.startWeight }],
+          workoutLogs: Array.isArray(parsed.workoutLogs) ? parsed.workoutLogs : [],
+          activeDay: parsed.activeDay || null,
+          goalFilter: parsed.goalFilter || "all"
+        };
+      } catch (e) {
+        console.warn("Failed to parse saved state:", e);
+        return defaultState(tpl);
+      }
+    }
+
+    function defaultState(tpl) {
+      return {
+        plan: tpl,
+        weightLogs: [{ date: tpl.startDate, weight: tpl.startWeight }],
+        workoutLogs: [],
+        activeDay: null,
+        goalFilter: "all"
+      };
+    }
+
+    let state = loadState();
+    let currentWorkoutDay = "Monday";
+    let activeOptionalModules = new Set();
+    let activeSwapsByKey = {}; // `${day}|${index}` -> override exercise object
+    let swapTarget = null; // { day, index, isOptional, optKey, optIdx }
+    let builderSelectedDay = "Monday";
+    let builderDraftPlan = null;
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn("Could not persist state:", e);
+      }
+    }
+
+    function toggleMenu(force) {
+      const menu = document.getElementById("menu");
+      const overlay = document.getElementById("overlay");
+      const nextOpen = typeof force === "boolean" ? force : !menu.classList.contains("open");
+      menu.classList.toggle("open", nextOpen);
+      overlay.classList.toggle("show", nextOpen);
+    }
+
+    function renderMenuDays() {
+      const container = document.getElementById("menuDays");
+      container.innerHTML = "";
+      DAYS_ORDER.forEach((day) => {
+        const btn = document.createElement("button");
+        const focus = (state.plan.days[day] && state.plan.days[day].focus) || "";
+        btn.className = (!document.getElementById("workoutView").classList.contains("hidden") && currentWorkoutDay === day) ? "active-day" : "";
+        btn.innerHTML = `<span>${day}</span><span style="font-size:0.75rem; opacity:0.65;">${focus.split("—")[0].split("+")[0].trim()}</span>`;
+        btn.onclick = () => {
+          toggleMenu(false);
+          goToDay(day);
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function showDashboard() {
+      document.getElementById("dashboardView").classList.remove("hidden");
+      document.getElementById("workoutView").classList.add("hidden");
+      document.getElementById("btnHomeTab").classList.add("active");
+      document.getElementById("headerTitle").textContent = "Workout Log";
+      renderMenuDays();
+      refreshDashboard();
+    }
+
+    function startToday() {
+      const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
+      goToDay(DAYS_ORDER.includes(todayName) ? todayName : "Monday");
+    }
+
+    function goToDay(day) {
+      currentWorkoutDay = DAYS_ORDER.includes(day) ? day : "Monday";
+      activeOptionalModules = new Set();
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("workoutView").classList.remove("hidden");
+      document.getElementById("btnHomeTab").classList.remove("active");
+      document.getElementById("headerTitle").textContent = currentWorkoutDay;
+      renderMenuDays();
+      renderWorkoutDay();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /* Weight & Overall Progress */
+    function handleWeightSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById("weightInput");
+      const val = parseFloat(input.value);
+      if (!Number.isFinite(val) || val <= 0) {
+        showToast("Enter a valid weight in lb");
+        return;
+      }
+      const date = todayISO();
+      const idx = state.weightLogs.findIndex((w) => w.date === date);
+      if (idx >= 0) {
+        state.weightLogs[idx].weight = val;
+      } else {
+        state.weightLogs.push({ date, weight: val });
+      }
+      state.weightLogs.sort((a, b) => a.date.localeCompare(b.date));
+      input.value = "";
+      persistState();
+      refreshDashboard();
+      showToast(`Logged ${val.toFixed(1)} lb`);
+    }
+
+    function computeE1RM(wt, reps) {
+      const w = parseFloat(wt);
+      const r = parseFloat(reps);
+      if (!Number.isFinite(w) || !Number.isFinite(r) || w <= 0 || r <= 0) return 0;
+      if (r === 1) return w;
+      return w * (1 + r / 30);
+    }
+
+    function currentProgramWeek() {
+      const start = parseISODateLocal(state.plan.startDate);
+      const now = new Date();
+      const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const daysElapsed = Math.floor((todayLocal - start) / 86400000);
+      return clamp(Math.floor(daysElapsed / 7) + 1, 1, Number(state.plan.weeks) || 12);
+    }
+
+    function refreshDashboard() {
+      document.getElementById("headerPlanName").textContent = `${state.plan.name} • ${state.plan.weeks} Wks`;
+
+      // Weight metrics
+      const startWt = Number(state.plan.startWeight) || (state.weightLogs[0] ? state.weightLogs[0].weight : 210);
+      const goalWt = Number(state.plan.goalWeight) || 199;
+      const latestWtObj = state.weightLogs[state.weightLogs.length - 1];
+      const curWt = latestWtObj ? Number(latestWtObj.weight) : startWt;
+      const delta = curWt - startWt;
+      const toGoal = curWt - goalWt;
+
+      const startDateObj = parseISODateLocal(state.plan.startDate);
+      const now = new Date();
+      const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const elapsedWeeks = Math.max((todayLocal - startDateObj) / (7 * 86400000), 1 / 7);
+      const ratePerWk = delta / elapsedWeeks;
+
+      document.getElementById("metricWeight").textContent = `${curWt.toFixed(1)} lb`;
+      document.getElementById("metricWeightDelta").textContent = `${delta <= 0 ? "" : "+"}${delta.toFixed(1)} lb from ${startWt}`;
+      document.getElementById("metricToGoal").textContent = `${toGoal > 0 ? toGoal.toFixed(1) + " lb" : "Goal hit!"}`;
+      document.getElementById("metricRate").textContent = `${ratePerWk <= 0 ? "" : "+"}${ratePerWk.toFixed(2)} lb/wk`;
+
+      // Workout counts
+      const totalSessions = state.workoutLogs.length;
+      const wkNow = currentProgramWeek();
+      const thisWkSessions = state.workoutLogs.filter((row) => Number(row["Week #"] || 1) === wkNow).length;
+      document.getElementById("metricWorkouts").textContent = `${totalSessions}`;
+      document.getElementById("metricWeekSessions").textContent = `This wk: ${thisWkSessions} logs`;
+
+      // Strength index (sum of best e1RM across core lifts)
+      const bestByEx = {};
+      state.workoutLogs.forEach((row) => {
+        const ex = (row.Exercise || "").trim();
+        const e1 = parseFloat(row["Best Set e1RM"]) || 0;
+        if (ex && e1 > (bestByEx[ex] || 0)) {
+          bestByEx[ex] = e1;
+        }
+      });
+
+      const keyLifts = ["Bench Press", "Barbell Row", "Incline Dumbbell Press", "Pull-ups"];
+      const idxSum = keyLifts.reduce((acc, k) => acc + (bestByEx[k] || 0), 0);
+      let topLiftText = "No lifts yet";
+      let topVal = 0;
+      Object.entries(bestByEx).forEach(([k, v]) => {
+        if (v > topVal) {
+          topVal = v;
+          topLiftText = `${k}: ${Math.round(v)}`;
+        }
+      });
+
+      document.getElementById("metricStrengthIdx").textContent = idxSum > 0 ? `${Math.round(idxSum)}` : "—";
+      document.getElementById("metricBestLift").textContent = topLiftText;
+
+      updateProgramRing();
+      renderGoals();
+      populateChartExerciseSelect(Object.keys(bestByEx));
+      renderStrengthChart();
+    }
+
+    function updateProgramRing() {
+      const totalWeeks = Number(state.plan.weeks) || 12;
+      const start = parseISODateLocal(state.plan.startDate);
+      const today = new Date();
+      const todayLocal = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+      const msPerDay = 86400000;
+      const daysElapsed = Math.floor((todayLocal - start) / msPerDay);
+      const totalDays = totalWeeks * 7;
+
+      const pct = clamp((daysElapsed / totalDays) * 100, 0, 100);
+      const week = clamp(Math.floor(daysElapsed / 7) + 1, 1, totalWeeks);
+      const end = new Date(start.getTime() + totalDays * msPerDay);
+
+      document.getElementById("programPct").textContent = `${Math.round(pct)}%`;
+      document.getElementById("programWeek").textContent = `Wk ${week}`;
+      document.getElementById("programSub").textContent = `Week ${week} of ${totalWeeks}`;
+      document.getElementById("programDates").textContent = `${formatDate(start)} → ${formatDate(end)}`;
+      document.getElementById("programSummaryNote").textContent =
+        week <= 2 ? "Phase 1 (Weeks 1–2): Establishing baselines & knee tolerance" : "Phase 2: Progressive overload & target adjustments";
+
+      const circle = document.querySelector(".ring-progress");
+      const r = 44;
+      const circumference = 2 * Math.PI * r;
+      circle.style.strokeDasharray = `${circumference}`;
+      circle.style.strokeDashoffset = `${circumference * (1 - pct / 100)}`;
+    }
+
+    /* 12-Week Goals Tied to Project Athlete Summary */
+    function setGoalFilter(cat) {
+      state.goalFilter = cat;
+      persistState();
+      document.querySelectorAll("#goalFilterRow .filter-chip").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.cat === cat);
+      });
+      renderGoals();
+    }
+
+    function computeGoalMetrics() {
+      const logs = state.workoutLogs;
+      let bestBenchE1 = 0;
+      let bestPullups = 0;
+      let bestPushups = 0;
+      let bestLegRaises = 0;
+      let bestLSitSec = 0;
+      let bestHandstandSec = 0;
+      let fastest5kMin = null;
+      let longestRunKm = 0;
+      let kneeSessions = 0;
+
+      logs.forEach((row) => {
+        const ex = (row.Exercise || "").toLowerCase();
+        const e1 = parseFloat(row["Best Set e1RM"]) || 0;
+        const repsList = [
+          parseFloat(row["Set 1 Reps"]) || 0,
+          parseFloat(row["Set 2 Reps"]) || 0,
+          parseFloat(row["Set 3 Reps"]) || 0,
+          parseFloat(row["Set 4 Reps"]) || 0
+        ];
+        const maxSetReps = Math.max(0, ...repsList);
+        const totalReps = parseFloat(row["Total Reps"]) || repsList.reduce((a, b) => a + b, 0);
+
+        if (ex.includes("bench press") && !ex.includes("incline")) {
+          bestBenchE1 = Math.max(bestBenchE1, e1);
+        }
+        if (ex.includes("pull-up") || ex.includes("pull up")) {
+          bestPullups = Math.max(bestPullups, maxSetReps);
+        }
+        if (ex.includes("push-up") || ex.includes("push up")) {
+          bestPushups = Math.max(bestPushups, maxSetReps);
+        }
+        if (ex.includes("leg raise")) {
+          bestLegRaises = Math.max(bestLegRaises, totalReps);
+        }
+        if (ex.includes("l-sit")) {
+          bestLSitSec = Math.max(bestLSitSec, maxSetReps);
+        }
+        if (ex.includes("handstand")) {
+          bestHandstandSec = Math.max(bestHandstandSec, maxSetReps);
+        }
+        if (ex.includes("run") || ex.includes("interval") || ex.includes("5k")) {
+          // Using reps field as km distance and weight/rep helper if logged
+          const distKm = Math.max(0, ...repsList);
+          longestRunKm = Math.max(longestRunKm, distKm);
+          const paceOrMin = parseFloat(row["Set 1 Wt"]) || 0;
+          if (distKm >= 4.8 && paceOrMin > 0) {
+            fastest5kMin = fastest5kMin === null ? paceOrMin : Math.min(fastest5kMin, paceOrMin);
+          }
+        }
+        if (ex.includes("knee") || ex.includes("pt") || ex.includes("step-up")) {
+          kneeSessions += 1;
+        }
+      });
+
+      // 165 x 5 goal -> ~192.5 lb e1RM; 155 x 5 minimum milestone -> ~180.8 lb e1RM
+      const benchGoalE1 = 192.5;
+      const run5kPct = fastest5kMin ? clamp((30 / fastest5kMin) * 100, 0, 100) : 0;
+
+      return [
+        {
+          id: "bench",
+          cat: "strength",
+          title: "Bench Press (165×5 goal / 155×5 min)",
+          currentLabel: bestBenchE1 > 0 ? `${Math.round(bestBenchE1)} lb e1RM` : "0 lb e1RM",
+          targetLabel: "192 lb e1RM",
+          pct: clamp((bestBenchE1 / benchGoalE1) * 100, 0, 100)
+        },
+        {
+          id: "pullups",
+          cat: "calisthenics",
+          title: "Strict Unassisted Pull-ups",
+          currentLabel: `${bestPullups} reps`,
+          targetLabel: "3 strict reps",
+          pct: clamp((bestPullups / 3) * 100, 0, 100)
+        },
+        {
+          id: "pushups",
+          cat: "calisthenics",
+          title: "Consecutive Strict Push-ups",
+          currentLabel: `${bestPushups} reps`,
+          targetLabel: "30 reps",
+          pct: clamp((bestPushups / 30) * 100, 0, 100)
+        },
+        {
+          id: "legraise",
+          cat: "calisthenics",
+          title: "Hanging Leg Raises",
+          currentLabel: `${bestLegRaises} total reps`,
+          targetLabel: "30 (3×10)",
+          pct: clamp((bestLegRaises / 30) * 100, 0, 100)
+        },
+        {
+          id: "lsit",
+          cat: "calisthenics",
+          title: "L-Sit Hold (L-Bars)",
+          currentLabel: `${bestLSitSec}s`,
+          targetLabel: "10s hold",
+          pct: clamp((bestLSitSec / 10) * 100, 0, 100)
+        },
+        {
+          id: "handstand",
+          cat: "calisthenics",
+          title: "Wall-Supported Handstand Hold",
+          currentLabel: `${bestHandstandSec}s`,
+          targetLabel: "30s hold",
+          pct: clamp((bestHandstandSec / 30) * 100, 0, 100)
+        },
+        {
+          id: "run5k",
+          cat: "endurance",
+          title: "Sub-30-Minute 5K",
+          currentLabel: fastest5kMin ? `${fastest5kMin.toFixed(1)} min` : "Not logged",
+          targetLabel: "< 30.0 min",
+          pct: run5kPct
+        },
+        {
+          id: "run10k",
+          cat: "endurance",
+          title: "Long Run Distance (10K Target)",
+          currentLabel: `${longestRunKm.toFixed(1)} km`,
+          targetLabel: "10.0 km",
+          pct: clamp((longestRunKm / 10) * 100, 0, 100)
+        },
+        {
+          id: "knee",
+          cat: "endurance",
+          title: "Knee Rehab & Mobility Consistency",
+          currentLabel: `${kneeSessions} sessions`,
+          targetLabel: "24 sessions",
+          pct: clamp((kneeSessions / 24) * 100, 0, 100)
+        }
+      ];
+    }
+
+    function renderGoals() {
+      const container = document.getElementById("goalsList");
+      const filter = state.goalFilter || "all";
+      const goals = computeGoalMetrics().filter((g) => filter === "all" || g.cat === filter);
+
+      container.innerHTML = goals
+        .map(
+          (g) => `
+          <div class="goal-item">
+            <div class="goal-top">
+              <span><b>${g.title}</b> • <span style="color:#c4b5fd;">${g.currentLabel}</span> (${Math.round(g.pct)}%)</span>
+              <span class="goal-target">Goal: ${g.targetLabel}</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${g.pct.toFixed(1)}%;"></div>
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    /* Strength Trajectory SVG Chart */
+    function populateChartExerciseSelect(loggedExercises) {
+      const sel = document.getElementById("chartExercise");
+      const prev = sel.value;
+      const defaults = ["Bench Press", "Barbell Row", "Incline Dumbbell Press", "Pull-ups"];
+      const all = Array.from(new Set([...loggedExercises, ...defaults]));
+      sel.innerHTML = all.map((ex) => `<option value="${escapeAttr(ex)}">${escapeHtml(ex)}</option>`).join("");
+      if (prev && all.includes(prev)) {
+        sel.value = prev;
+      }
+    }
+
+    function renderStrengthChart() {
+      const svg = document.getElementById("strengthSvg");
+      const mode = document.getElementById("chartMode").value;
+      const exName = document.getElementById("chartExercise").value;
+      const caption = document.getElementById("chartCaption");
+
+      let points = [];
+      let goalLineVal = null;
+
+      if (mode === "e1rm") {
+        caption.textContent = `${exName} — Best Set e1RM`;
+        if (exName === "Bench Press") goalLineVal = 192.5;
+        points = state.workoutLogs
+          .filter((r) => (r.Exercise || "").trim() === exName && parseFloat(r["Best Set e1RM"]) > 0)
+          .map((r, idx) => ({
+            label: (r.Date || "").slice(5) || `#${idx + 1}`,
+            val: parseFloat(r["Best Set e1RM"])
+          }));
+      } else {
+        caption.textContent = "Total Working Volume (lb) by Program Week";
+        const byWk = {};
+        state.workoutLogs.forEach((r) => {
+          const wk = Number(r["Week #"] || 1);
+          const vol = parseFloat(r["Total Volume"]) || 0;
+          byWk[wk] = (byWk[wk] || 0) + vol;
+        });
+        points = Object.keys(byWk)
+          .sort((a, b) => Number(a) - Number(b))
+          .map((wk) => ({ label: `W${wk}`, val: byWk[wk] }));
+      }
+
+      if (!points.length) {
+        svg.innerHTML = `
+          <rect x="0" y="0" width="640" height="210" fill="transparent" />
+          <text x="320" y="108" text-anchor="middle" fill="rgba(234,240,255,0.55)" font-size="14">
+            Log sets to see your ${mode === "e1rm" ? "lift e1RM" : "weekly volume"} trajectory
+          </text>
+        `;
+        return;
+      }
+
+      const padL = 44;
+      const padR = 18;
+      const padT = 20;
+      const padB = 30;
+      const w = 640 - padL - padR;
+      const h = 210 - padT - padB;
+
+      const vals = points.map((p) => p.val);
+      if (goalLineVal) vals.push(goalLineVal);
+      const minV = Math.max(0, Math.min(...vals) * 0.85);
+      const maxV = Math.max(...vals) * 1.1 || 100;
+
+      const xAt = (i) => (points.length === 1 ? padL + w / 2 : padL + (i / (points.length - 1)) * w);
+      const yAt = (v) => padT + h - ((v - minV) / (maxV - minV || 1)) * h;
+
+      let gridHtml = "";
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (i / 3) * h;
+        const tickVal = Math.round(maxV - (i / 3) * (maxV - minV));
+        gridHtml += `<line x1="${padL}" y1="${y}" x2="${640 - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3,3" />`;
+        gridHtml += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="rgba(234,240,255,0.55)" font-size="11">${tickVal}</text>`;
+      }
+
+      let goalHtml = "";
+      if (goalLineVal && goalLineVal >= minV && goalLineVal <= maxV) {
+        const gy = yAt(goalLineVal);
+        goalHtml = `
+          <line x1="${padL}" y1="${gy}" x2="${640 - padR}" y2="${gy}" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5,4" />
+          <text x="${640 - padR - 4}" y="${gy - 5}" text-anchor="end" fill="#34d399" font-size="11">Goal ${goalLineVal}</text>
+        `;
+      }
+
+      const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(p.val).toFixed(1)}`).join(" ");
+      const areaD = `${pathD} L${xAt(points.length - 1).toFixed(1)},${(padT + h).toFixed(1)} L${xAt(0).toFixed(1)},${(padT + h).toFixed(1)} Z`;
+
+      const dotsHtml = points
+        .map(
+          (p, i) => `
+          <circle cx="${xAt(i).toFixed(1)}" cy="${yAt(p.val).toFixed(1)}" r="4.5" fill="#7c5cff" stroke="#fff" stroke-width="1.5" />
+          <text x="${xAt(i).toFixed(1)}" y="${210 - 8}" text-anchor="middle" fill="rgba(234,240,255,0.65)" font-size="11">${escapeHtml(p.label)}</text>
+        `
+        )
+        .join("");
+
+      svg.innerHTML = `
+        ${gridHtml}
+        ${goalHtml}
+        <path d="${areaD}" fill="rgba(124,92,255,0.16)" />
+        <path d="${pathD}" fill="none" stroke="#7c5cff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        ${dotsHtml}
+      `;
+    }
+
+    /* Workout Day Rendering */
+    function getEffectiveExercise(day, idx, baseEx) {
+      const key = `${day}|${idx}`;
+      return activeSwapsByKey[key] ? { ...baseEx, ...activeSwapsByKey[key] } : baseEx;
+    }
+
+    function renderWorkoutDay() {
+      const dayCfg = state.plan.days[currentWorkoutDay] || { focus: "Workout", exercises: [] };
+      document.getElementById("workoutDayTitle").textContent = currentWorkoutDay;
+      document.getElementById("workoutFocusSub").textContent = dayCfg.focus || "Custom Session";
+
+      const listEl = document.getElementById("exerciseList");
+      if (!dayCfg.exercises || dayCfg.exercises.length === 0) {
+        listEl.innerHTML = `<div class="card"><div class="meta">No primary exercises scheduled for ${currentWorkoutDay}. Use optional modules below or tap "Edit Day".</div></div>`;
+      } else {
+        listEl.innerHTML = dayCfg.exercises
+          .map((rawEx, idx) => {
+            const ex = getEffectiveExercise(currentWorkoutDay, idx, rawEx);
+            return buildExerciseCardHTML(ex, { day: currentWorkoutDay, index: idx, isOptional: false, autoOpen: idx === 0 });
+          })
+          .join("");
+      }
+
+      renderOptionalModules(dayCfg.exercises || []);
+    }
+
+    function renderOptionalModules(scheduledExercises) {
+      const scheduledNames = new Set(scheduledExercises.map((e) => (e.name || "").toLowerCase()));
+      const chipsEl = document.getElementById("optionalModuleChips");
+      const optListEl = document.getElementById("optionalExerciseList");
+
+      chipsEl.innerHTML = Object.entries(OPTIONAL_MODULES)
+        .map(([key, mod]) => {
+          const isActive = activeOptionalModules.has(key);
+          return `<button type="button" class="opt-chip ${isActive ? "active" : ""}" onclick="toggleOptionalModule('${key}')">${mod.label}</button>`;
+        })
+        .join("");
+
+      let cardsHtml = "";
+      activeOptionalModules.forEach((modKey) => {
+        const mod = OPTIONAL_MODULES[modKey];
+        if (!mod) return;
+        mod.items.forEach((item, itemIdx) => {
+          if (scheduledNames.has(item.name.toLowerCase())) return;
+          const swapped = activeSwapsByKey[`opt|${currentWorkoutDay}|${modKey}|${itemIdx}`];
+          const ex = swapped ? { ...item, ...swapped } : item;
+          cardsHtml += buildExerciseCardHTML(ex, {
+            day: currentWorkoutDay,
+            index: itemIdx,
+            isOptional: true,
+            optKey: modKey,
+            autoOpen: false
+          });
+        });
+      });
+
+      optListEl.innerHTML = cardsHtml;
+    }
+
+    function toggleOptionalModule(modKey) {
+      if (activeOptionalModules.has(modKey)) {
+        activeOptionalModules.delete(modKey);
+      } else {
+        activeOptionalModules.add(modKey);
+      }
+      const dayCfg = state.plan.days[currentWorkoutDay] || { exercises: [] };
+      renderOptionalModules(dayCfg.exercises || []);
+    }
+
+    function buildExerciseCardHTML(ex, meta) {
+      const maxSets = Number(ex.sets) || 3;
+      const repMin = ex.repMin ?? "";
+      const repMax = ex.repMax ?? "";
+      const repText = repMin && repMax ? `${repMin}–${repMax}` : repMin || repMax || "Target";
+      const recWt = Number(ex.recWt) || 0;
+      const focus = (state.plan.days[meta.day] && state.plan.days[meta.day].focus) || "";
+
+      let setsHtml = "";
+      for (let s = 0; s < maxSets; s++) {
+        setsHtml += `
+          <div class="set-row">
+            <input class="setWeight" type="text" inputmode="decimal" placeholder="Set ${s + 1} wt ${recWt ? `(${recWt})` : ""}">
+            <input class="setReps" type="text" inputmode="numeric" placeholder="reps (${repText})">
+          </div>
+        `;
+      }
+
+      const warmupHtml =
+        ex.warmup !== false
+          ? `
+          <div class="warmup">
+            <b>Warm-ups (optional)</b>
+            <div class="set-row">
+              <input class="wuWeight" type="text" inputmode="decimal" placeholder="WU weight">
+              <input class="wuReps" type="text" inputmode="numeric" placeholder="WU reps">
+            </div>
+          </div>
+        `
+          : "";
+
+      return `
+        <div class="exercise"
+          data-day="${escapeAttr(meta.day)}"
+          data-focus="${escapeAttr(focus)}"
+          data-exercise="${escapeAttr(ex.name)}"
+          data-repmin="${escapeAttr(String(repMin))}"
+          data-repmax="${escapeAttr(String(repMax))}"
+          data-max-sets="${maxSets}"
+          data-is-optional="${meta.isOptional ? "1" : "0"}"
+          data-opt-key="${escapeAttr(meta.optKey || "")}"
+          data-ex-index="${meta.index}">
+          <div class="exercise-header">
+            <div>
+              <b>${escapeHtml(ex.name)}</b>
+              <div class="meta">${maxSets} × ${escapeHtml(String(repText))}</div>
+              ${recWt > 0 ? `<span class="rec-badge">Suggested wt: ${recWt} lb</span>` : ""}
+            </div>
+            <div class="status">0 / ${maxSets}</div>
+          </div>
+
+          <div class="exercise-body ${meta.autoOpen ? "" : "hidden"}">
+            ${warmupHtml}
+            <b>Working Sets</b>
+            ${setsHtml}
+            <div class="exercise-actions">
+              <button type="button" class="swap-btn" onclick="openSwapModal(this)">⇄ Swap Exercise</button>
+              <button type="button" class="saveExercise">Save &amp; Next →</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* Exercise Swap Modal */
+    function openSwapModal(btn) {
+      const card = btn.closest(".exercise");
+      const curName = card.dataset.exercise;
+      swapTarget = {
+        card,
+        day: card.dataset.day,
+        index: Number(card.dataset.exIndex),
+        isOptional: card.dataset.isOptional === "1",
+        optKey: card.dataset.optKey
+      };
+
+      document.getElementById("swapCurrentLabel").textContent = `Replacing: ${curName}`;
+      document.getElementById("customSwapName").value = "";
+      document.getElementById("customSwapWt").value = "";
+
+      const suggestions = EXERCISE_SWAPS[curName] || [
+        { name: "Incline Dumbbell Press", sets: 3, repMin: 8, repMax: 12, recWt: 50 },
+        { name: "Lat Pulldown / Pull-up", sets: 3, repMin: 8, repMax: 12, recWt: 85 },
+        { name: "Goblet Squat", sets: 3, repMin: 10, repMax: 12, recWt: 50 }
+      ];
+
+      document.getElementById("swapOptionsList").innerHTML = suggestions
+        .map(
+          (s) => `
+          <div class="swap-option" onclick='confirmSwap(${JSON.stringify(s)})'>
+            <div>
+              <b>${escapeHtml(s.name)}</b>
+              <div class="meta">${s.sets} × ${s.repMin}–${s.repMax}</div>
+            </div>
+            <span class="rec-badge">${s.recWt > 0 ? `${s.recWt} lb` : "BW / Scale"}</span>
+          </div>
+        `
+        )
+        .join("");
+
+      document.getElementById("swapModal").classList.add("open");
+    }
+
+    function closeSwapModal() {
+      document.getElementById("swapModal").classList.remove("open");
+      swapTarget = null;
+    }
+
+    function confirmSwap(option) {
+      if (!swapTarget) return;
+      const key = swapTarget.isOptional
+        ? `opt|${swapTarget.day}|${swapTarget.optKey}|${swapTarget.index}`
+        : `${swapTarget.day}|${swapTarget.index}`;
+
+      activeSwapsByKey[key] = {
+        name: option.name,
+        sets: option.sets || 3,
+        repMin: option.repMin || 8,
+        repMax: option.repMax || 12,
+        recWt: option.recWt || 0
+      };
+
+      closeSwapModal();
+      renderWorkoutDay();
+      showToast(`Swapped to ${option.name}`);
+    }
+
+    function applyCustomSwap() {
+      const name = document.getElementById("customSwapName").value.trim();
+      const recWt = parseFloat(document.getElementById("customSwapWt").value) || 0;
+      if (!name) {
+        showToast("Enter an exercise name");
+        return;
+      }
+      confirmSwap({ name, sets: 3, repMin: 8, repMax: 12, recWt });
+    }
+
+    /* Saving Sets & Syncing to Google Apps Script */
+    function buildPayload(card) {
+      const date = todayISO();
+      const exercise = (card.dataset.exercise || "").trim();
+      const weights = Array.from(card.querySelectorAll(".setWeight")).map((i) => i.value.trim());
+      const reps = Array.from(card.querySelectorAll(".setReps")).map((i) => i.value.trim());
+
+      let totalReps = 0;
+      let totalVol = 0;
+      let bestE1 = 0;
+
+      for (let i = 0; i < Math.max(weights.length, reps.length); i++) {
+        const w = parseFloat(weights[i]) || 0;
+        const r = parseFloat(reps[i]) || 0;
+        totalReps += r;
+        totalVol += w * r;
+        bestE1 = Math.max(bestE1, computeE1RM(w, r));
+      }
+
+      const wuW = (card.querySelector(".wuWeight")?.value || "").trim();
+      const wuR = (card.querySelector(".wuReps")?.value || "").trim();
+      const wu1 = wuW || wuR ? `${wuW}x${wuR}` : "";
+
+      return {
+        RowKey: `${date}|${exercise}`,
+        Date: date,
+        "Week #": currentProgramWeek(),
+        Day: card.dataset.day || "",
+        "Workout Focus": card.dataset.focus || "",
+        Exercise: exercise,
+        "Target Rep Min": card.dataset.repmin || "",
+        "Target Rep Max": card.dataset.repmax || "",
+        "Warm-up 1 (text)": wu1,
+        "Warm-up 2 (text)": "",
+        "Set 1 Wt": weights[0] || "",
+        "Set 1 Reps": reps[0] || "",
+        "Set 2 Wt": weights[1] || "",
+        "Set 2 Reps": reps[1] || "",
+        "Set 3 Wt": weights[2] || "",
+        "Set 3 Reps": reps[2] || "",
+        "Set 4 Wt": weights[3] || "",
+        "Set 4 Reps": reps[3] || "",
+        "Total Reps": totalReps || "",
+        "Total Volume": totalVol || "",
+        "Best Set e1RM": bestE1 > 0 ? Math.round(bestE1 * 10) / 10 : ""
+      };
+    }
+
+    async function saveExerciseToSheet(payload) {
+      const url = (state.plan.apiUrl || DEFAULT_API_URL).trim();
+      if (!url) return;
+      await fetch(url, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    function upsertLocalWorkoutLog(payload) {
+      const idx = state.workoutLogs.findIndex((r) => r.RowKey === payload.RowKey);
+      if (idx >= 0) {
+        state.workoutLogs[idx] = payload;
+      } else {
+        state.workoutLogs.push(payload);
+      }
+      persistState();
+    }
+
+    async function syncFromSheet() {
+      const url = (state.plan.apiUrl || DEFAULT_API_URL).trim();
+      if (!url) {
+        showToast("No Google Apps Script URL configured");
+        return;
+      }
+      try {
+        document.getElementById("syncStatusText").textContent = "Syncing...";
+        const res = await fetch(url);
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          data.forEach((row) => {
+            if (row && row.Exercise) {
+              const key = row.RowKey || `${row.Date || todayISO()}|${row.Exercise}`;
+              upsertLocalWorkoutLog({ ...row, RowKey: key });
+            }
+          });
+          refreshDashboard();
+          document.getElementById("syncStatusText").textContent = "Synced with Sheet";
+          showToast(`Synced ${data.length} rows`);
+        }
+      } catch (err) {
+        console.warn("Sheet GET sync skipped/failed:", err);
+        document.getElementById("syncStatusText").textContent = "Saved locally (Sheet offline)";
+        showToast("Using local workout data");
+      }
+    }
+
+    function openExercise(card) {
+      document.querySelectorAll(".exercise-body").forEach((b) => b.classList.add("hidden"));
+      card.querySelector(".exercise-body").classList.remove("hidden");
+    }
+
+    function goNext(card) {
+      card.querySelector(".exercise-body").classList.add("hidden");
+      let next = card.nextElementSibling;
+      while (next && !next.classList.contains("exercise")) {
+        next = next.nextElementSibling;
+      }
+      if (next) {
+        openExercise(next);
+        next.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    document.addEventListener("click", async (e) => {
+      const header = e.target.closest(".exercise-header");
+      if (header) {
+        const body = header.closest(".exercise").querySelector(".exercise-body");
+        const willOpen = body.classList.contains("hidden");
+        document.querySelectorAll(".exercise-body").forEach((b) => b.classList.add("hidden"));
+        if (willOpen) body.classList.remove("hidden");
+        return;
+      }
+
+      if (e.target.matches(".saveExercise") && !e.target.closest("#routineModal") && !e.target.closest("#swapModal")) {
+        const btn = e.target;
+        const card = btn.closest(".exercise");
+        const max = Number(card.dataset.maxSets || 4);
+        const weights = Array.from(card.querySelectorAll(".setWeight"));
+        const reps = Array.from(card.querySelectorAll(".setReps"));
+
+        let count = 0;
+        for (let i = 0; i < Math.min(max, weights.length, reps.length); i++) {
+          if (weights[i].value.trim() && reps[i].value.trim()) count++;
+        }
+
+        card.querySelector(".status").textContent = `${count} / ${max}`;
+        const payload = buildPayload(card);
+        upsertLocalWorkoutLog(payload);
+
+        try {
+          btn.disabled = true;
+          btn.textContent = "Saving...";
+          await saveExerciseToSheet(payload);
+          btn.textContent = "Saved ✓ Next →";
+          setTimeout(() => {
+            btn.disabled = false;
+            btn.textContent = "Save & Next →";
+            goNext(card);
+          }, 180);
+        } catch (err) {
+          console.error("Save error:", err);
+          btn.disabled = false;
+          btn.textContent = "Save & Next →";
+          showToast("Saved locally; check script URL");
+        }
+      }
+    });
+
+    /* Visual Routine Builder Modal */
+    function openRoutineModal() {
+      builderDraftPlan = JSON.parse(JSON.stringify(state.plan));
+      builderSelectedDay = !document.getElementById("workoutView").classList.contains("hidden") ? currentWorkoutDay : "Monday";
+
+      document.getElementById("cfgPlanName").value = builderDraftPlan.name || "";
+      document.getElementById("cfgWeeks").value = builderDraftPlan.weeks || 12;
+      document.getElementById("cfgStartDate").value = builderDraftPlan.startDate || todayISO();
+      document.getElementById("cfgStartWt").value = builderDraftPlan.startWeight || 200;
+      document.getElementById("cfgGoalWt").value = builderDraftPlan.goalWeight || 190;
+      document.getElementById("cfgApiUrl").value = builderDraftPlan.apiUrl || DEFAULT_API_URL;
+
+      renderBuilderDayTabs();
+      renderBuilderDayEditor();
+      document.getElementById("routineModal").classList.add("open");
+    }
+
+    function closeRoutineModal() {
+      document.getElementById("routineModal").classList.remove("open");
+    }
+
+    function loadSelectedTemplate() {
+      const key = document.getElementById("templateSelect").value;
+      const templates = getTemplates();
+      if (!templates[key]) return;
+      builderDraftPlan = JSON.parse(JSON.stringify(templates[key]));
+      document.getElementById("cfgPlanName").value = builderDraftPlan.name;
+      document.getElementById("cfgWeeks").value = builderDraftPlan.weeks;
+      document.getElementById("cfgStartDate").value = builderDraftPlan.startDate;
+      document.getElementById("cfgStartWt").value = builderDraftPlan.startWeight;
+      document.getElementById("cfgGoalWt").value = builderDraftPlan.goalWeight;
+      document.getElementById("cfgApiUrl").value = builderDraftPlan.apiUrl || DEFAULT_API_URL;
+      renderBuilderDayTabs();
+      renderBuilderDayEditor();
+      showToast(`Loaded ${builderDraftPlan.name}`);
+    }
+
+    function renderBuilderDayTabs() {
+      document.getElementById("builderDayTabs").innerHTML = DAYS_ORDER.map(
+        (d) =>
+          `<button type="button" class="filter-chip ${d === builderSelectedDay ? "active" : ""}" onclick="selectBuilderDay('${d}')">${d.slice(0, 3)}</button>`
+      ).join("");
+    }
+
+    function selectBuilderDay(day) {
+      builderSelectedDay = day;
+      renderBuilderDayTabs();
+      renderBuilderDayEditor();
+    }
+
+    function renderBuilderDayEditor() {
+      if (!builderDraftPlan.days[builderSelectedDay]) {
+        builderDraftPlan.days[builderSelectedDay] = { focus: "", exercises: [] };
+      }
+      const dayObj = builderDraftPlan.days[builderSelectedDay];
+      document.getElementById("builderDayFocus").value = dayObj.focus || "";
+
+      const container = document.getElementById("builderExercisesContainer");
+      if (!dayObj.exercises.length) {
+        container.innerHTML = `<div class="meta" style="margin-bottom:8px;">No exercises on ${builderSelectedDay} yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = dayObj.exercises
+        .map(
+          (ex, idx) => `
+          <div class="builder-ex-row">
+            <div style="display:flex; gap:8px; margin-bottom:6px;">
+              <input value="${escapeAttr(ex.name || "")}" placeholder="Exercise name" oninput="editBuilderEx(${idx}, 'name', this.value)" style="flex:2; padding:7px 9px; border-radius:8px; border:1px solid var(--border); background:rgba(11,16,32,.75); color:var(--text);" />
+              <button type="button" class="pill-btn" onclick="removeBuilderEx(${idx})">✕</button>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px;">
+              <input type="number" min="1" max="10" value="${ex.sets || 3}" placeholder="Sets" title="Sets" oninput="editBuilderEx(${idx}, 'sets', Number(this.value))" style="padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:rgba(11,16,32,.75); color:var(--text);" />
+              <input type="number" min="1" max="100" value="${ex.repMin || 8}" placeholder="Min" title="Min reps" oninput="editBuilderEx(${idx}, 'repMin', Number(this.value))" style="padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:rgba(11,16,32,.75); color:var(--text);" />
+              <input type="number" min="1" max="100" value="${ex.repMax || 12}" placeholder="Max" title="Max reps" oninput="editBuilderEx(${idx}, 'repMax', Number(this.value))" style="padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:rgba(11,16,32,.75); color:var(--text);" />
+              <input type="number" step="2.5" value="${ex.recWt || 0}" placeholder="Wt" title="Suggested weight" oninput="editBuilderEx(${idx}, 'recWt', Number(this.value))" style="padding:6px 8px; border-radius:8px; border:1px solid var(--border); background:rgba(11,16,32,.75); color:var(--text);" />
+            </div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function updateBuilderDayFocus(val) {
+      builderDraftPlan.days[builderSelectedDay].focus = val;
+    }
+
+    function editBuilderEx(idx, field, val) {
+      builderDraftPlan.days[builderSelectedDay].exercises[idx][field] = val;
+    }
+
+    function removeBuilderEx(idx) {
+      builderDraftPlan.days[builderSelectedDay].exercises.splice(idx, 1);
+      renderBuilderDayEditor();
+    }
+
+    function addBuilderExercise() {
+      builderDraftPlan.days[builderSelectedDay].exercises.push({
+        name: "New Exercise",
+        sets: 3,
+        repMin: 8,
+        repMax: 12,
+        recWt: 0,
+        category: "strength",
+        warmup: false
+      });
+      renderBuilderDayEditor();
+    }
+
+    function saveRoutineConfig() {
+      builderDraftPlan.name = document.getElementById("cfgPlanName").value.trim() || "Custom Routine";
+      builderDraftPlan.weeks = clamp(Number(document.getElementById("cfgWeeks").value) || 12, 1, 52);
+      builderDraftPlan.startDate = document.getElementById("cfgStartDate").value || todayISO();
+      builderDraftPlan.startWeight = parseFloat(document.getElementById("cfgStartWt").value) || 200;
+      builderDraftPlan.goalWeight = parseFloat(document.getElementById("cfgGoalWt").value) || 190;
+      builderDraftPlan.apiUrl = document.getElementById("cfgApiUrl").value.trim() || DEFAULT_API_URL;
+
+      state.plan = builderDraftPlan;
+      activeSwapsByKey = {};
+      persistState();
+      closeRoutineModal();
+      renderMenuDays();
+      refreshDashboard();
+      if (!document.getElementById("workoutView").classList.contains("hidden")) {
+        renderWorkoutDay();
+      }
+      showToast("Routine saved");
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderMenuDays();
+      refreshDashboard();
+    });
+  </script>
+</body>
+</html>
